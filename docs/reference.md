@@ -34,7 +34,7 @@ Read from environment variables with the `IF_` prefix.
 
 | Variable | Required | Default | Effect |
 |---|---|---|---|
-| `IF_ApiKey` | yes | none | The DeepCube API key for the grid to read. The server exchanges it for an access token at startup, and the token decides which grid every tool reads |
+| `IF_ApiKey` | yes | none | The DeepCube API key for the grid to read. Every tool reads that grid |
 | `IF_BaseUrl` | no | `https://api-azure.deepcube.ai` | The DeepCube API the server talks to |
 
 ## Startup errors
@@ -46,11 +46,10 @@ or closed connection, so run `dcp` in a terminal with the same variables to read
 | Message contains | Cause |
 |---|---|
 | `API Key was not provided` | `IF_ApiKey` is not set, or is empty |
-| `Grid secondary ID not found in token` | The key was accepted, but the token it returned names no grid |
-| `Invalid grid secondary ID format in token` | The token's grid identifier is malformed |
 
-A key the API rejects, an expired token, or an unreachable `IF_BaseUrl` also stops the
-server at startup, with the underlying error on standard error.
+A key the API does not accept, or an unreachable `IF_BaseUrl`, also stops the server at
+startup, with the underlying error on standard error. Check the key and the network,
+and that the key belongs to the grid you mean to read.
 
 ## Tools
 
@@ -65,7 +64,7 @@ detail. Trace and span IDs must be hex strings.
 
 | Tool | Answers |
 |---|---|
-| `GetSystemHealth` | "Is everything ok?" Per-service state, error rates, Apdex, top errors. Start here. |
+| `GetSystemHealth` | "Is everything ok?" Per-service state, error rates, Apdex, top errors. The broadest of the health tools. |
 | `GetDiagnosis` | "What's wrong?" Recent errors grouped by root cause and ranked by severity. |
 | `GetServiceMap` | "What services are running?" Topology with per-service health and dependencies. |
 | `GetPressurePoints` | "What's about to break?" Services ranked by composite pressure against a baseline. |
@@ -97,7 +96,7 @@ detail. Trace and span IDs must be hex strings.
 
 | Tool | Returns |
 |---|---|
-| `GetAvailableCharts` | The chart catalog. Call this first to get valid chart IDs. |
+| `GetAvailableCharts` | The chart catalog, with the chart IDs that `GetRangeData` accepts. |
 | `GetRangeData` | Time-series points for a chart ID over a range. |
 | `GetDashboard` | A dashboard definition with its layout and charts. |
 | `GetGridInfo` | Metadata about the current grid. |

@@ -51,8 +51,8 @@ Replace `<rid>` with `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x6
 dotnet test src/IF.APM.App.MCP.slnx
 ```
 
-The suite lives in `tests/IF.APM.App.MCP.Server.UnitTests` and covers startup and the
-key exchange, tool registration, the tool surface, parity with the DeepCube client's
+The suite lives in `tests/IF.APM.App.MCP.Server.UnitTests` and covers startup, tool
+registration, the tool surface, parity with the DeepCube client's
 assistant, and each tool group. **If you change behaviour in
 `src/IF.APM.App.MCP.Server`, add or update a test.**
 
@@ -74,8 +74,8 @@ committed one, say so immediately rather than quietly force-pushing; see the
 
 | Path | What it is |
 |---|---|
-| `src/IF.APM.App.MCP.Server/Program.cs` | Startup: reads `IF_` settings, exchanges the key, registers the MCP server over stdio |
-| `src/IF.APM.App.MCP.Server/Bootstrapper.cs` | The key exchange and the token checks |
+| `src/IF.APM.App.MCP.Server/Program.cs` | Startup: reads `IF_` settings, checks the key, registers the MCP server over stdio |
+| `src/IF.APM.App.MCP.Server/Bootstrapper.cs` | Startup validation of the API key |
 | `src/IF.APM.App.MCP.Server/Tools/` | The MCP tools, one class per group, and `ToolGuards.cs` for shared input checks |
 | `src/IF.APM.App.MCP.Server/Charts/` | The chart catalog behind `GetAvailableCharts` |
 | `tests/IF.APM.App.MCP.Server.UnitTests/` | The test suite |
