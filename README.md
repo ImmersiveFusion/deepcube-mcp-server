@@ -1,38 +1,36 @@
-# DeepCube (TM) MCP Server
-Welcome to DeepCube MCP Server, an open-source Model Context Protocol (MCP) server designed to seamlessly integrate with Visual Studio Code (VS Code) and GitHub Copilot in agent mode. DeepCube is the spatial observability platform, and this server brings its telemetry to you: interact with application telemetry directly within the VS Code editor, streamlining workflows and enhancing productivity with real-time insights into your software's performance.
+# DeepCube™ MCP Server
 
-## 🚀 Features
-* **Seamless VS Code Integration**: Interact with your application's telemetry data right from the VS Code editor using GitHub Copilot's agent mode.
-* **Open Source**: Freely available under the MIT license, encouraging community contributions and transparency.
-* **Easy Telemetry Access**: Query and analyze application performance metrics effortlessly using natural language prompts in agent mode.
-* **Extensible MCP Support**: Connects to the Model Context Protocol ecosystem, enabling integration with a variety of tools and services.
-* **Autonomous Workflows**: Leverage GitHub Copilot’s agent mode to automate multi-step tasks, such as retrieving telemetry data, analyzing performance, and generating reports.
-* **Developer-Friendly**: Designed for ease of use, with minimal setup required to start interacting with telemetry data.
-## 🌟 Why DeepCube MCP Server?
-DeepCube MCP Server makes it incredibly easy to monitor and interact with your application's telemetry directly within your coding environment. By integrating with VS Code and GitHub Copilot’s agent mode, you can use natural language to query metrics, debug performance issues, and optimize your application without leaving your editor. Whether you're a solo developer or part of a large team, this tool simplifies access to critical telemetry data, saving you time and effort.
-## 🛠️ Installation
+The DeepCube MCP Server lets an AI assistant in your editor or terminal read the
+telemetry in your DeepCube grid: system health, errors, traces, logs and charts. It is a
+Model Context Protocol (MCP) server for clients such as VS Code with GitHub Copilot,
+Claude Code, Claude Desktop and Cursor. Reach for it when you want to ask "is everything
+ok?" or "show me the stack trace" without leaving the place you write code. Every tool
+reads and none changes anything, so to configure or change your grid, use DeepCube
+itself.
 
-The server ships as a single self-contained executable named **`dcp`**. It has no
-dependencies: you do not need the .NET runtime, or anything else, on the machine
-that runs it.
+## Quick start
 
-### 1. Get an API key
+### Prerequisites
 
-You need a DeepCube Grid API key. Your grids and keys live in the
-[DeepCube portal](https://portal.deepcube.ai). If you do not have a subscription yet,
-start with the [Getting Started](https://docs.deepcube.ai/Getting-Started) guide.
+- A **DeepCube API key** for the grid you want to read. Your grids and their keys are in
+  the [DeepCube portal](https://portal.deepcube.ai); if you do not have a grid yet, start
+  with [Getting Started](https://docs.deepcube.ai/Getting-Started).
+- An **MCP client**: VS Code with GitHub Copilot, Claude Code, Claude Desktop, Cursor,
+  or any client that runs MCP servers over stdio.
 
-The key identifies which grid the server reads, so anyone holding it can read that
-grid's telemetry. Treat it as a secret: keep it out of source control and out of
-anything you share.
+Nothing else. The server is a single self-contained executable, `dcp`; you do not need
+the .NET runtime.
 
-### 2. Download the binary
+Anyone holding your API key can read that grid's telemetry. Keep it out of source
+control and out of anything you share.
 
-Grab the archive for your platform from the
-[latest release](https://github.com/ImmersiveFusion/deepcube-mcp-server/releases/latest):
+### 1. Download `dcp`
+
+From the [latest release](https://github.com/ImmersiveFusion/deepcube-mcp-server/releases/latest),
+download the archive for your platform:
 
 | Platform | Archive |
-|----------|---------|
+|---|---|
 | Windows (Intel/AMD) | `dcp-windows-amd64.zip` |
 | Windows (ARM) | `dcp-windows-arm64.zip` |
 | Linux (Intel/AMD) | `dcp-linux-amd64.zip` |
@@ -40,218 +38,123 @@ Grab the archive for your platform from the
 | macOS (Apple silicon) | `dcp-darwin-arm64.zip` |
 | macOS (Intel) | `dcp-darwin-amd64.zip` |
 
-Unzip it and put `dcp` somewhere stable, because your MCP client config points at its
-full path.
+### 2. Unzip it somewhere stable
 
-**Windows** (PowerShell):
+Your MCP client will point at the binary's full path, so do not leave it in Downloads.
+
+Windows (PowerShell), from the folder you downloaded to:
 
 ```powershell
 Expand-Archive dcp-windows-amd64.zip -DestinationPath "$env:LOCALAPPDATA\Programs\dcp"
 ```
 
-**macOS and Linux**:
+The binary is now `%LOCALAPPDATA%\Programs\dcp\dcp.exe`.
+
+macOS and Linux, replacing `<platform>` with the one you downloaded:
 
 ```bash
-unzip dcp-darwin-arm64.zip -d ~/.local/bin
-chmod +x ~/.local/bin/dcp
+unzip dcp-<platform>.zip -d ~/.local/share/dcp
+chmod +x ~/.local/share/dcp/dcp
 ```
 
-On macOS the binary is not notarized, so Gatekeeper will block the first run. Clear the
-quarantine flag once:
+The binary is now `~/.local/share/dcp/dcp`. On macOS the binary is not notarized, so
+clear the quarantine flag once or Gatekeeper blocks the first run:
 
 ```bash
-xattr -d com.apple.quarantine ~/.local/bin/dcp
+xattr -d com.apple.quarantine ~/.local/share/dcp/dcp
 ```
 
-### 3. Point your MCP client at it
+### 3. Check that your key works
 
-The server speaks MCP over stdio and reads its key from the `IF_ApiKey` environment
-variable. Use the full path to the binary you unzipped.
+Run the binary once by hand with your key. Windows (PowerShell):
 
-**VS Code with GitHub Copilot** — `.vscode/mcp.json` in your workspace. This form prompts
-for the key and stores it in VS Code's secret storage rather than in the file:
-
-```json
-{
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "if-key",
-      "description": "DeepCube API Key",
-      "password": true
-    }
-  ],
-  "servers": {
-    "deepcube": {
-      "type": "stdio",
-      "command": "C:\\Users\\you\\AppData\\Local\\Programs\\dcp\\dcp.exe",
-      "env": {
-        "IF_ApiKey": "${input:if-key}"
-      }
-    }
-  }
-}
+```powershell
+$env:IF_ApiKey = "<your-api-key>"
+& "$env:LOCALAPPDATA\Programs\dcp\dcp.exe"
 ```
 
-**Claude Code**:
+macOS and Linux:
 
 ```bash
-claude mcp add --scope local deepcube -e IF_ApiKey=<your-key> -- ~/.local/bin/dcp
+IF_ApiKey="<your-api-key>" ~/.local/share/dcp/dcp
 ```
 
-**Claude Desktop, Cursor, and other clients** take the same shape in their own config
-file:
+If the key is good, `dcp` keeps running: it is waiting for an MCP client on standard
+input. Press Ctrl+C to stop it. If it exits instead, it printed the reason; for
+example `API Key was not provided` means the variable was not set. The
+[startup errors](docs/reference.md#startup-errors) table lists the others.
+
+### 4. Register it with your MCP client
+
+Add this to your client's MCP configuration, using the full path from step 2 (see the
+example below). Restart the client, then ask your assistant:
+
+```text
+Is everything ok?
+```
+
+It should call `GetSystemHealth` and answer with the state of each service in your grid.
+
+## Example: an MCP client configuration
+
+Claude Desktop, Cursor and other clients that read an `mcpServers` block take this as it
+is, with the two placeholders replaced:
 
 ```json
 {
   "mcpServers": {
     "deepcube": {
-      "command": "/absolute/path/to/dcp",
-      "env": { "IF_ApiKey": "<your-key>" }
+      "command": "<full-path-to-dcp>",
+      "env": { "IF_ApiKey": "<your-api-key>" }
     }
   }
 }
 ```
 
-By default the server talks to `https://api-azure.deepcube.ai`. Set `IF_BaseUrl` in the
-same `env` block to point it somewhere else.
+On Windows, write the path with doubled backslashes, for example
+`"C:\\Users\\<you>\\AppData\\Local\\Programs\\dcp\\dcp.exe"`.
 
-### 4. Verify
+VS Code uses a `servers` block and can prompt for the key instead of storing it in the
+file, and Claude Code registers servers from the command line. Both are in
+[Connect an MCP client](docs/how-to/connect-an-mcp-client.md).
 
-Restart your client and confirm the server connects. In Claude Code:
+Once connected, try prompts such as:
 
-```bash
-claude mcp list
+```text
+Were there any errors yesterday?
+Show me SQL errors in the last hour
+Show me the stack trace
 ```
 
-You should see `deepcube: ... - ✓ Connected`, which means the key was accepted and the
-server read your grid. Then ask your agent something like *"is everything ok?"* and it
-should call `GetSystemHealth`.
+## Documentation
 
-If it fails to start, run `dcp` directly in a terminal with `IF_ApiKey` set: it writes
-startup errors, including an invalid or expired key, to standard error.
+| Page | Read it when |
+|---|---|
+| [Connect an MCP client](docs/how-to/connect-an-mcp-client.md) | You use VS Code, Claude Code, Claude Desktop or Cursor and want the exact config |
+| [Reference](docs/reference.md) | You need the environment variables, the release archives, a startup error, or the full list of tools |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | You want to build, test or change the server |
+| [CHANGELOG.md](CHANGELOG.md) | You want to know what changed between releases |
+| [docs.deepcube.ai](https://docs.deepcube.ai) | You want the DeepCube product documentation |
 
-## 🧑‍💻 Building from source
+## How it fits with DeepCube
 
-You only need this if you want to modify the server. Requires the
-[.NET 10 SDK](https://dotnet.microsoft.com/download).
+The server is a client of the DeepCube API: it reads the telemetry your services already
+send to a DeepCube grid, and exposes the same tools as the assistant in the DeepCube
+client.
 
-```bash
-git clone https://github.com/ImmersiveFusion/deepcube-mcp-server.git
-cd deepcube-mcp-server
-dotnet test src/IF.APM.App.MCP.slnx
-dotnet publish src/IF.APM.App.MCP.Server/IF.APM.App.MCP.Server.csproj -c Release -o ./artifacts/local
-```
+## Contributing
 
-That writes `dcp` into `./artifacts/local`. Point your MCP client at it exactly as above.
+Bug reports and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md),
+or [open an issue](https://github.com/ImmersiveFusion/deepcube-mcp-server/issues).
 
-The repository ships a `.vscode/mcp.json` that runs the server straight from source with
-`dotnet run`, so you can iterate without republishing.
+To report a security problem, do not open an issue; follow the
+[security policy](https://github.com/ImmersiveFusion/.github/blob/main/SECURITY.md).
 
-## 🌍 Open Source
-DeepCube MCP Server is proudly open source under the [MIT License](LICENSE). We believe in the power of community-driven development and welcome contributions from developers worldwide. You can:
+## Contact
 
-* Contribute: Submit pull requests, report issues, or suggest features on our GitHub repository.
-* Customize: Extend the server to support additional telemetry services or integrate with other tools in your development stack.
-* Collaborate: Join our community to help shape the future of telemetry integration in VS Code.
+Questions or support: [Discord](https://discord.gg/DKhCup3yDQ), or learn more at
+[deepcube.ai](https://deepcube.ai).
 
-By open-sourcing the DeepCube MCP Server, we aim to foster a vibrant ecosystem where developers can build, share, and improve tools for spatial observability.
+## License
 
-## 🔧 Usage Example
-
-Here’s a quick example of how to use DeepCube MCP Server with GitHub Copilot in VS Code:
-* Open a project in VS Code.
-* Ensure the DeepCube MCP Server is running and configured.
-* In the Copilot Chat pane, select Agent mode and enter:
-
-    In the Copilot Chat window, use natural language prompts to query telemetry data. For example:
-
-    ```
-    Were there any errors in yesterday?
-    ```
-    
-    or
-
-    ```
-    Show me SQL errors in the last hour
-    ```
-
-    Once you have a session and have discovered errors, try:
-
-    ```
-    Show me the stack trace
-    ```
-
-    or
-
-    ```
-    How do I fix it?
-    ```
-
-## 🧰 Tools
-
-The server exposes the same tool set as the DeepCube Unity client's assistant, under the same names, so a prompt written against one works against the other.
-
-### Health and diagnosis
-
-| Tool | Answers |
-|------|---------|
-| `GetSystemHealth` | "Is everything ok?" Per-service state, error rates, Apdex, top errors. Start here. |
-| `GetDiagnosis` | "What's wrong?" Recent errors grouped by root cause and ranked by severity. |
-| `GetServiceMap` | "What services are running?" Topology with per-service health and dependencies. |
-| `GetPressurePoints` | "What's about to break?" Services ranked by composite pressure against a baseline. |
-| `GetTrendAnalysis` | "Is latency getting worse?" Per-service improving/stable/degrading classification. |
-| `GetAlertSummary` | "Should someone be paged?" Alert status derived from health thresholds. |
-| `GetIncidentTimeline` | "What happened?" Chronological reconstruction of an incident. |
-| `GetServiceDetail` | "How is a given service doing?" One service in depth. |
-| `GetSlowestEndpoints` | "What's slow?" Top 20 endpoints by P99 latency. |
-| `GetDeploymentCorrelation` | "Was there a deployment?" New versions, services, endpoints, hosts. |
-| `GetComparison` | "Is this normal?" Current window against a baseline window. |
-
-### Traces and logs
-
-| Tool | Returns |
-|------|---------|
-| `GetTraceFilterFacets` | Filterable dimensions for trace queries in a range. |
-| `GetLogFilterFacets` | Filterable dimensions for log queries in a range. |
-| `GetTraces` | Root trace entries in a time range. |
-| `GetTrace` | One trace entry by span ID. |
-| `GetTraceSpans` | The full call tree for a trace ID. |
-| `GetTraceSpanTags` | OpenTelemetry attributes for a span. |
-| `GetTraceSpanEvents` | Span events, including exceptions and stack traces. |
-| `GetTraceErrors` | Error records for a trace. |
-| `GetTraceLogs` | Log entries correlated to a trace. |
-| `GetLogs` | Log entries in a time range. |
-| `GetLog` | One log entry by span ID. |
-
-### Charts and grid
-
-| Tool | Returns |
-|------|---------|
-| `GetAvailableCharts` | The chart catalog. Call this first to get valid chart IDs. |
-| `GetRangeData` | Time-series points for a chart ID over a range. |
-| `GetDashboard` | A dashboard definition with its layout and charts. |
-| `GetGridInfo` | Metadata about the current grid. |
-
-Time ranges are capped at 7 days and are normalised to UTC before they reach the API. Tool failures return a JSON `error` field, never internal exception detail.
-
-## 📚 Documentation
-For detailed setup instructions, configuration options, and advanced usage, check out the full documentation at [docs.deepcube.ai](https://docs.deepcube.ai).
-
-## 🤝 Contributing
-We love contributions! To get started:
-* Fork the repository.
-* Create a new branch (git checkout -b feature/your-feature).
-* Make your changes and commit (git commit -m "Add your feature").
-* Push to your fork (git push origin feature/your-feature).
-* Open a pull request.
-
-## 📜 License
-This project is licensed under the [MIT License](LICENSE), see the file for details.
-
-## 🙌 Acknowledgments
-Thanks to the GitHub Copilot team for their innovative work on agent mode and MCP support.
-Shoutout to the VS Code community for their continuous feedback and contributions to open-source AI tools.
-
-## 📬 Contact
-Have questions or need support? Join our GitHub Discussions, reach out on social media, or join our [Discord](https://discord.gg/DKhCup3yDQ). Learn more at [deepcube.ai](https://deepcube.ai).
+MIT, see [LICENSE](LICENSE).
