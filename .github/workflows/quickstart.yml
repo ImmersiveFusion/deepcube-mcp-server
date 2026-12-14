@@ -1,0 +1,130 @@
+name: Quick start
+
+# Checks the README quick start as far as it can go without a DeepCube account.
+#
+# Covered:
+#   Step 1, get dcp: built from this checkout with the release workflow's publish
+#     flags, because the README downloads the latest release asset, which only has
+#     this behaviour once 0.2.2 is tagged.
+#   Step 2, check the token: the startup lines the README and docs/reference.md
+#     tell readers to expect, for no credential, a value that is not a token, both
+#     variables set, and an API that cannot be reached.
+#   Reference, tools: the server answers MCP initialize and tools/list over stdio,
+#     and lists exactly the 26 tools docs/reference.md documents.
+# Needs a real account, so not run here:
+#   Step 2 with a real token, step 3 (`claude mcp add` and `claude mcp list`) and
+#   step 4 (asking a question), which read a real grid from https://web.deepcube.ai.
+#
+# No secrets are used and nothing calls a deepcube.ai host: every run either stops
+# before the network or points IF_BaseUrl at a closed local port.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickstart-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quickstart:
+    name: README quick start
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      OUT: ${{ github.workspace }}/quickstart-output
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # The README downloads dcp-<platform>.zip from the latest release. Until 0.2.2
+      # is tagged that asset is the old server, so build the same single file from
+      # this checkout with the flags .github/workflows/build.yml uses.
+      - name: 'Step 1: get dcp'
+        run: |
+          mkdir -p "$OUT"
+          dotnet publish src/IF.APM.App.MCP.Server/IF.APM.App.MCP.Server.csproj \
+            --configuration Release \
+            --runtime linux-x64 \
+            --self-contained true \
+            -p:PublishSingleFile=true \
+            -p:IncludeNativeLibrariesForSelfExtract=true \
+            -p:EnableCompressionInSingleFile=true \
+            -p:DebugType=none \
+            --output ./publish
+          chmod +x publish/dcp
+          test -x publish/dcp || { echo "README step 1: no dcp binary"; exit 1; }
+          echo "README step 1: OK" | tee "$OUT/step-1.txt"
+
+      # Each case runs dcp the way README step 2 does, with stdin closed so a
+      # server that wrongly starts would end at once instead of waiting. Each must
+      # exit 1 with exactly one line on standard error, starting with the text the
+      # docs give.
+      - name: 'Step 2: startup lines'
+        run: |
+          check() {
+            local label="$1" expected="$2"; shift 2
+            set +e
+            output=$(env -u IF_Token -u IF_ApiKey -u IF_BaseUrl "$@" ./publish/dcp </dev/null 2>&1)
+            code=$?
+            set -e
+            { echo "### $label (exit $code)"; echo "$output"; echo; } >> "$OUT/step-2.txt"
+            [ "$code" -eq 1 ] \
+              || { echo "README step 2, $label: expected exit code 1, got $code"; echo "$output"; exit 1; }
+            [ "$(printf '%s\n' "$output" | wc -l)" -eq 1 ] \
+              || { echo "README step 2, $label: expected one line, got:"; echo "$output"; exit 1; }
+            case "$output" in
+              "$expected"*) echo "README step 2, $label: OK" ;;
+              *) echo "README step 2, $label: expected a line starting '$expected', got:"; echo "$output"; exit 1 ;;
+            esac
+          }
+
+          check 'no credential' \
+            'dcp: No credential was provided.'
+
+          check 'not a token' \
+            'dcp: The value of IF_Token is not a personal access token.' \
+            IF_Token=not-a-real-token
+
+          check 'both variables' \
+            'dcp: Set IF_Token or IF_ApiKey, not both.' \
+            IF_Token=not-a-real-token IF_ApiKey=not-a-real-key
+
+          # A grid API key is checked with the API at startup, so a fake key and a
+          # closed local port (9, discard) give the "could not reach" line without
+          # any traffic leaving the runner.
+          check 'unreachable API' \
+            'dcp: could not reach the DeepCube API at http://127.0.0.1:9 (' \
+            IF_ApiKey=not-a-real-key IF_BaseUrl=http://127.0.0.1:9
+
+      # With IF_Token, startup does not call the API (Program.cs builds the MCP host
+      # right after the credential check), so the server can be asked for its tools
+      # with a stand-in token. The script never calls a tool, and points IF_BaseUrl
+      # at a closed local port as well. Python 3 is preinstalled on ubuntu-latest.
+      - name: 'Reference: tool list over MCP'
+        run: python3 .github/quickstart/mcp_check.py ./publish/dcp 2>&1 | tee "$OUT/tools.txt"
+
+      - name: Upload output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-output
+          path: quickstart-output
+          retention-days: 30
+          if-no-files-found: warn
+
+      # Every dcp run above ends on its own; this catches one a failed step left behind.
+      - name: Stop any dcp still running
+        if: always()
+        run: pkill -f 'publish/dcp' 2>/dev/null || true
