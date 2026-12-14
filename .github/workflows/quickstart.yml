@@ -2,6 +2,9 @@ name: Quick start
 
 # Checks the README quick start as far as it can go without a DeepCube account.
 #
+# Not covered on purpose: listing the tools over MCP. It would need a stand-in
+# credential, and a recipe for one does not belong in a public workflow.
+#
 # Covered:
 #   Step 1, get dcp: built from this checkout with the release workflow's publish
 #     flags, because the README downloads the latest release asset, which only has
@@ -9,8 +12,6 @@ name: Quick start
 #   Step 2, check the token: the startup lines the README and docs/reference.md
 #     tell readers to expect, for no credential, a value that is not a token, both
 #     variables set, and an API that cannot be reached.
-#   Reference, tools: the server answers MCP initialize and tools/list over stdio,
-#     and lists exactly the 26 tools docs/reference.md documents.
 # Needs a real account, so not run here:
 #   Step 2 with a real token, step 3 (`claude mcp add` and `claude mcp list`) and
 #   step 4 (asking a question), which read a real grid from https://web.deepcube.ai.
@@ -107,13 +108,6 @@ jobs:
           check 'unreachable API' \
             'dcp: could not reach the DeepCube API at http://127.0.0.1:9 (' \
             IF_ApiKey=not-a-real-key IF_BaseUrl=http://127.0.0.1:9
-
-      # With IF_Token, startup does not call the API (Program.cs builds the MCP host
-      # right after the credential check), so the server can be asked for its tools
-      # with a stand-in token. The script never calls a tool, and points IF_BaseUrl
-      # at a closed local port as well. Python 3 is preinstalled on ubuntu-latest.
-      - name: 'Reference: tool list over MCP'
-        run: python3 .github/quickstart/mcp_check.py ./publish/dcp 2>&1 | tee "$OUT/tools.txt"
 
       - name: Upload output
         if: always()
