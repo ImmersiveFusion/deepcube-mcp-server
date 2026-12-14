@@ -58,7 +58,7 @@ with the same variables to read it.
 | `dcp: The value of IF_Token is not a personal access token.` | `IF_Token` holds something else, such as a grid API key |
 | `dcp: This grid API key can only send telemetry` | The key in `IF_ApiKey` cannot read |
 | `dcp: The token in IF_Token can only send telemetry` | The token cannot read |
-| A line ending `is not bound to a grid.` | The credential is not for one grid |
+| A line containing `is not bound to a grid.` | The credential is not for one grid |
 | `dcp: could not reach the DeepCube API at` | With `IF_ApiKey`, the server could not reach `IF_BaseUrl` at startup |
 
 An expired personal access token also stops the server at startup. That error is longer
