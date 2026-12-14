@@ -15,17 +15,15 @@ Windows, follow [Connect an MCP client](docs/how-to/connect-an-mcp-client.md) in
 
 ### Prerequisites
 
-- A **personal access token** for the grid you want to read. Creating tokens yourself
-  in DeepCube is coming soon; until then, contact DeepCube support for one. If you do not
-  have a grid yet, start with [Getting Started](https://docs.deepcube.ai/Getting-Started).
-  A grid API key is for sending telemetry and will not work here, unless it was created
-  before October 2026 and never rotated (see the [reference](docs/reference.md#configuration)).
+- A **personal access token** for the grid you want to read. To get one, [contact DeepCube](https://docs.deepcube.ai/contact/)
+  ([more about tokens](docs/reference.md#personal-access-tokens)). If you do not have a
+  grid yet, start with [Getting Started](https://docs.deepcube.ai/Getting-Started).
 - **Claude Code**, with the `claude` command on your path.
 - `curl` and `unzip`.
 
 You do not need .NET: the server is a single self-contained executable, `dcp`.
 
-The token reads that grid's telemetry as you, and lasts up to 90 days. Keep it out of
+The token reads that grid's telemetry as you, and expires; when it does, get a new one. Keep it out of
 source control and out of anything you share.
 
 ### 1. Download and unzip `dcp`
@@ -47,8 +45,9 @@ Check with `ls ~/.local/share/dcp`: you should see `dcp`, `LICENSE` and `README.
 IF_Token="<your-token>" ~/.local/share/dcp/dcp
 ```
 
-If the token is good, `dcp` keeps running: it is waiting for an MCP client to talk to
-it. Press Ctrl+C to stop it. If it exits instead, it printed one line starting `dcp:`
+If the token is well formed, `dcp` keeps running: it is waiting for an MCP client to
+talk to it. It does not check the token with DeepCube until the first question, so a
+token DeepCube refuses shows up then, as an error in the answer. Press Ctrl+C to stop it. If it exits instead, it printed one line starting `dcp:`
 that says why; for example `dcp: No credential was provided.` means the variable was not
 set. The [startup errors](docs/reference.md#startup-errors) table lists the others.
 
@@ -56,7 +55,7 @@ set. The [startup errors](docs/reference.md#startup-errors) table lists the othe
 
 ```bash
 claude mcp add --scope local deepcube -e IF_Token="<your-token>" -- ~/.local/share/dcp/dcp
-claude mcp list
+claude mcp list   # deepcube should show as connected; if not, run step 2 to read its dcp: line
 ```
 
 `claude mcp list` should show `deepcube` as connected.
@@ -76,12 +75,12 @@ It should call `GetSystemHealth` and answer with the state of each service in yo
 The same steps as one block, for macOS or Linux. Replace the two placeholders:
 
 ```bash
-PLATFORM=<platform>   # darwin-arm64, darwin-amd64, linux-amd64 or linux-arm64
+PLATFORM="<platform>"   # darwin-arm64, darwin-amd64, linux-amd64 or linux-arm64
 curl -fsSLO "https://github.com/ImmersiveFusion/deepcube-mcp-server/releases/latest/download/dcp-$PLATFORM.zip"
 unzip -o "dcp-$PLATFORM.zip" -d ~/.local/share/dcp
 chmod +x ~/.local/share/dcp/dcp
 claude mcp add --scope local deepcube -e IF_Token="<your-token>" -- ~/.local/share/dcp/dcp
-claude mcp list
+claude mcp list   # deepcube should show as connected; if not, run step 2 to read its dcp: line
 ```
 
 Once connected, try prompts such as:
@@ -118,7 +117,7 @@ To report a security problem, do not open an issue; follow the
 
 ## Contact
 
-Questions or support: [Discord](https://discord.gg/DKhCup3yDQ), or learn more at
+Questions or support: [Discord](https://discord.gg/zevywnQp6K), or learn more at
 [deepcube.ai](https://deepcube.ai).
 
 ## License

@@ -36,15 +36,13 @@ and `IF_ApiKey`.
 | Variable | Required | Default | Effect |
 |---|---|---|---|
 | `IF_Token` | yes, unless `IF_ApiKey` is set | none | A personal access token for the grid to read. Every tool reads that grid |
-| `IF_ApiKey` | no | none | A grid API key created before October 2026 and never rotated, which still reads. Newer keys can only send telemetry and are refused |
+| `IF_ApiKey` | no | none | An older grid API key that can still read. A key that can only send telemetry is refused |
 | `IF_BaseUrl` | no | `https://web.deepcube.ai` | The DeepCube API the server talks to |
 
 ### Personal access tokens
 
-A personal access token is bound to one grid and lasts up to 90 days; create a new one
-when it expires. Creating tokens yourself in DeepCube is coming soon. Until then, contact
-DeepCube support for a token for your grid, or use a grid API key that still reads (see
-`IF_ApiKey` above).
+A personal access token is bound to one grid, and it expires. To get one, or a new one
+when yours expires, [contact DeepCube](https://docs.deepcube.ai/contact/).
 
 ## Startup errors
 
@@ -58,13 +56,13 @@ with the same variables to read it.
 | `dcp: No credential was provided.` | Neither `IF_Token` nor `IF_ApiKey` is set |
 | `dcp: Set IF_Token or IF_ApiKey, not both.` | Both are set |
 | `dcp: The value of IF_Token is not a personal access token.` | `IF_Token` holds something else, such as a grid API key |
-| `dcp: This grid API key can only send telemetry` | The key in `IF_ApiKey` cannot read. Use a personal access token |
-| `dcp: The token in IF_Token can only send telemetry` | The token cannot read. Create a personal access token for reading the grid |
-| `dcp: ... is not bound to a grid.` | The credential is not for one grid. Create the token for one grid |
-| `dcp: could not reach the DeepCube API at` | With `IF_ApiKey`, the server could not reach `IF_BaseUrl` at startup. Check the network, or the value of `IF_BaseUrl` |
+| `dcp: This grid API key can only send telemetry` | The key in `IF_ApiKey` cannot read |
+| `dcp: The token in IF_Token can only send telemetry` | The token cannot read |
+| A line ending `is not bound to a grid.` | The credential is not for one grid |
+| `dcp: could not reach the DeepCube API at` | With `IF_ApiKey`, the server could not reach `IF_BaseUrl` at startup |
 
-An expired personal access token also stops the server at startup. That error is
-longer than one line, and says the token is expired; create a new token.
+An expired personal access token also stops the server at startup. That error is longer
+than one line and does not start with `dcp:`; it says the token is expired.
 
 With `IF_Token`, the server does not contact the API until the first tool call, so a
 token the API refuses shows up there, as an `error` in the tool's result, rather than at

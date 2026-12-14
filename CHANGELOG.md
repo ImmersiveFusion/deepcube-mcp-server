@@ -10,8 +10,7 @@ version are on the
 ### Changed
 
 - The server reads with a personal access token, set in `IF_Token`. A grid API key in
-  `IF_ApiKey` still works if it can read (keys created before October 2026 and never
-  rotated); a key that can only send telemetry is refused at startup with a message
+  `IF_ApiKey` still works if it can read; a key that can only send telemetry is refused at startup with a message
   saying to use a personal access token.
 - The default API is `https://web.deepcube.ai`. `IF_BaseUrl` still overrides it.
 - A startup failure is one line on standard error, starting `dcp:`, and exit code 1,
